@@ -1,36 +1,55 @@
-import { WORLD } from '../configs';
+import { TENANT_ID, WORLD } from '../configs';
+import { createD1Adapter } from './d1Adapter';
 import { createSandboxAdapter, type SandboxApi } from './sandboxAdapter';
-import { createSupabaseAdapter } from './supabaseAdapter';
 import type { MyCitizen, NationApi, Session } from './types';
 
 const env = import.meta.env;
-const url = String(env.VITE_SUPABASE_URL ?? '').trim();
-const anonKey = String(env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 const forceMock = String(env.VITE_DEV_MOCK_MODE ?? '').toLowerCase() === 'true';
-const registerVia = String(env.VITE_REGISTER_VIA ?? 'edge').toLowerCase() === 'rpc' ? 'rpc' : 'edge';
 
-/** Edge cache /api/snapshot hanya ada di build production Cloudflare Pages; `vite` dev selalu langsung ke Supabase. */
-const snapshotUrl = env.PROD && String(env.VITE_SNAPSHOT_API ?? 'on').toLowerCase() !== 'off' ? '/api/snapshot' : null;
-
-/** Fallback otomatis: env Supabase kosong → Mode Sandbox (localStorage). */
-export const api: NationApi =
-  !forceMock && url && anonKey ? createSupabaseAdapter(WORLD, { url, anonKey, registerVia, snapshotUrl }) : createSandboxAdapter(WORLD);
+/**
+ * Production = Cloudflare Pages Functions + D1 (`/api/*`). Mode Sandbox (localStorage) hanya bila
+ * VITE_DEV_MOCK_MODE=true (demo lokal tanpa server).
+ */
+export const api: NationApi = forceMock ? createSandboxAdapter(WORLD) : createD1Adapter(WORLD);
 
 export const isSandbox = api.mode === 'sandbox';
 export const sandboxApi: SandboxApi | null = isSandbox ? (api as SandboxApi) : null;
 
-/** Dev tools (seed demo, simulasi worker) hanya di `npm run dev` atau VITE_DEV_MOCK_MODE=true. */
-export const devToolsEnabled =
-  isSandbox && (env.DEV || forceMock) && String(env.VITE_ENABLE_SANDBOX_SEED ?? 'true').toLowerCase() !== 'false';
+/** Dev tools (seed demo, simulasi worker) hanya di mode sandbox + `npm run dev`. */
+export const devToolsEnabled = isSandbox && String(env.VITE_ENABLE_SANDBOX_SEED ?? 'true').toLowerCase() !== 'false';
 
 export const turnstileSiteKey = String(env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
-export const turnstileRequired = !isSandbox && registerVia === 'edge' && turnstileSiteKey !== '';
+export const turnstileRequired = !isSandbox && turnstileSiteKey !== '';
 
 // ---------------------------------------------------------------------------
-// Sesi persisten (citizen_id + secret_token) di localStorage, per dunia & per mode
+// Penyimpanan lokal — SEMUA kunci diprefix tenant_id, sehingga warga yang main di 2–3 negara
+// berbeda di browser/HP yang sama tidak bentrok login/KTP (domain berbeda pun tetap aman).
 // ---------------------------------------------------------------------------
+const SUFFIX = isSandbox ? '_sandbox' : '';
+const SESSION_KEY = `nv_session_${TENANT_ID}${SUFFIX}`;
+// v2 (28-11-2026): serah terima Wapres + Gelombang 3 → abaikan KTP cache lama. Sesi login TIDAK disentuh.
+const ME_CACHE_KEY = `nv_ktp_${TENANT_ID}${SUFFIX}_v2`;
 
-const SESSION_KEY = `nv:${WORLD.worldId}:${api.mode}:session`;
+/** Migrasi 1x dari kunci lama (sebelum D1) agar ±9.000 warga Konoha tetap login tanpa memasukkan PIN lagi. */
+function migrateLegacyKeys(): void {
+  if (isSandbox || TENANT_ID !== 'republikkonoha') return;
+  try {
+    const OLD = 'nv:republik-konoha:supabase';
+    const oldSession = localStorage.getItem(`${OLD}:session`);
+    if (oldSession && !localStorage.getItem(SESSION_KEY)) localStorage.setItem(SESSION_KEY, oldSession);
+    const oldMe = localStorage.getItem(`${OLD}:me:v2`);
+    if (oldMe && !localStorage.getItem(ME_CACHE_KEY)) {
+      // world_id KTP cache lama = 'republik-konoha' → samakan dengan tenant baru.
+      const c = JSON.parse(oldMe);
+      if (c?.me) c.me.worldId = TENANT_ID;
+      localStorage.setItem(ME_CACHE_KEY, JSON.stringify(c));
+    }
+    for (const k of [`${OLD}:session`, `${OLD}:me`, `${OLD}:me:v2`]) localStorage.removeItem(k);
+  } catch {
+    // storage diblokir
+  }
+}
+migrateLegacyKeys();
 
 export function loadSession(): Session | null {
   try {
@@ -56,15 +75,6 @@ export function saveSession(session: Session | null): void {
 // Cache KTP lokal (stale-while-revalidate): KTP tampil instan saat buka/refresh,
 // data server disegarkan diam-diam di latar belakang.
 // ---------------------------------------------------------------------------
-
-// v2 (28-11-2026): serah terima Wapres #0002 → #2552 + Pelantikan Gelombang 3 → abaikan KTP cache lama
-// agar jabatan & status pelantikan baru langsung tampil. Sesi login TIDAK disentuh (kunci terpisah).
-const ME_CACHE_KEY = `nv:${WORLD.worldId}:${api.mode}:me:v2`;
-try {
-  localStorage.removeItem(`nv:${WORLD.worldId}:${api.mode}:me`);
-} catch {
-  // storage diblokir
-}
 
 export interface CachedMe {
   me: MyCitizen;
@@ -96,7 +106,7 @@ export function saveCachedMe(me: MyCitizen | null, at = Date.now()): void {
 
 /** Tag Tamu acak 3–4 karakter, stabil selama tab terbuka. */
 export function guestTag(): string {
-  const KEY = `nv:${WORLD.worldId}:guest`;
+  const KEY = `nv_guest_${TENANT_ID}`;
   try {
     const existing = sessionStorage.getItem(KEY);
     if (existing) return existing;

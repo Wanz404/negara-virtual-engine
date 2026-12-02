@@ -146,7 +146,7 @@ export function AdminPanel({
     <Modal open={open} onClose={onClose} title="🛠️ Admin Panel" wide>
       {!authed ? (
         <form onSubmit={login} className="space-y-3">
-          <Field label="PIN / Admin Secret" hint={api.mode === 'sandbox' ? 'Mode sandbox: PIN default "admin123".' : 'Diatur lewat set_world_secrets() di SQL Editor Supabase.'}>
+          <Field label="PIN / Admin Secret" hint={api.mode === 'sandbox' ? 'Mode sandbox: PIN default "admin123".' : 'Diatur lewat: npm run tenant:secret <tenant_id> <PIN>.'}>
             <input className={inputClass} type="password" value={pinInput} onChange={(e) => setPinInput(e.target.value)} autoComplete="current-password" required />
           </Field>
           <Button type="submit" className="w-full" loading={busy === 'login'}>
@@ -286,6 +286,8 @@ export function AdminPanel({
             </Button>
           </section>
 
+          <LeaderSection secret={secret} busy={busy} run={run} addLog={addLog} onWorld={onWorld} />
+
           <AdminExtras secret={secret} world={world} news={news} busy={busy} run={run} addLog={addLog} onWorld={onWorld} onOpenStudio={onOpenStudio} />
 
           {log.length > 0 && (
@@ -313,5 +315,63 @@ export function AdminPanel({
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Pelantikan Presiden/Wapres hasil Pemilu — admin (PIN) tidak memakai kursi warga #0001. */
+function LeaderSection({
+  secret,
+  busy,
+  run,
+  addLog,
+  onWorld,
+}: {
+  secret: string;
+  busy: string | null;
+  run: (key: string, fn: () => Promise<void>) => void;
+  addLog: (msg: string) => void;
+  onWorld: () => void;
+}) {
+  const [seat, setSeat] = useState('');
+  const head = WORLD.tiers.find((t) => t.id === 'head');
+  const deputy = WORLD.tiers.find((t) => t.id === 'deputy');
+  const go = (tierId: 'head' | 'deputy', n: number) => {
+    const label = (tierId === 'head' ? head?.seatTitles[0] : deputy?.seatTitles[0]) ?? tierId;
+    if (!window.confirm(n > 0 ? `Lantik warga #${String(n).padStart(4, '0')} sebagai ${label}?` : `Kosongkan kursi ${label}?`)) return;
+    run(`leader-${tierId}`, async () => {
+      await api.adminSetLeader(secret, tierId, n);
+      addLog(n > 0 ? `🏛️ #${String(n).padStart(4, '0')} dilantik sebagai ${label}` : `🏛️ Kursi ${label} dikosongkan`);
+      onWorld();
+    });
+  };
+  const n = Number.parseInt(seat, 10);
+  const valid = Number.isFinite(n) && n > 0;
+  return (
+    <section className="rounded-2xl bg-amber-50 p-3">
+      <h3 className="text-sm font-black text-amber-800">🗳️ Pelantikan Hasil Pemilu</h3>
+      <p className="mt-1 text-xs text-amber-800/80">
+        {WORLD.electedLeaders
+          ? 'Presiden & Wapres dunia ini dipilih lewat Pemilu — kursi kosong sampai dilantik di sini.'
+          : 'Ganti pemegang jabatan Presiden / Wapres.'}{' '}
+        Pemegang lama otomatis turun jadi warga biasa.
+      </p>
+      <Field label="Nomor kursi pemenang">
+        <input className={inputClass} inputMode="numeric" placeholder="cth. 17" value={seat} onChange={(e) => setSeat(e.target.value.replace(/\D/g, ''))} />
+      </Field>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Button disabled={!valid} loading={busy === 'leader-head'} onClick={() => go('head', n)}>
+          Lantik Presiden
+        </Button>
+        <Button disabled={!valid} loading={busy === 'leader-deputy'} onClick={() => go('deputy', n)}>
+          Lantik Wapres
+        </Button>
+        <Button variant="danger" loading={busy === 'leader-head'} onClick={() => go('head', 0)}>
+          Kosongkan Presiden
+        </Button>
+        <Button variant="danger" loading={busy === 'leader-deputy'} onClick={() => go('deputy', 0)}>
+          Kosongkan Wapres
+        </Button>
+      </div>
+    </section>
   );
 }

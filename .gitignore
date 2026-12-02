@@ -19,3 +19,9 @@ supabase/.branches
 
 # Kredensial publik Pages Function, ditulis ulang oleh scripts/deploy-world.mjs
 functions/api/_env.generated.ts
+
+# Backup migrasi Supabase → D1 (berisi PIN hash & token warga) — JANGAN di-commit
+backup_supabase_migration/
+d1/import/
+d1/seed/.secret_*.sql
+wrangler.toml

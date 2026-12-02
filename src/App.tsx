@@ -628,7 +628,7 @@ export default function App() {
                   type="button"
                   onClick={() => openEconomy(me ? 'kerja' : 'misi')}
                   className="tactile flex w-full items-center gap-1.5 rounded-full border-2 border-amber-300 bg-gradient-to-b from-[#3b1d00] to-[#1c0d00] py-1 pr-3 pl-1 text-left shadow-lg"
-                  aria-label="Dompet RpK"
+                  aria-label={`Dompet ${WORLD.currency.code}`}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-b from-amber-200 to-amber-500 text-sm">🪙</span>
                   <span className="text-[15px] font-black text-amber-300 tabular-nums">{formatNumber(me?.coins ?? 0)}</span>
@@ -649,7 +649,7 @@ export default function App() {
                 >
                   🎯
                   <span className="min-w-0 flex-1 truncate">
-                    {me ? `Misi Warga Baru ${MISSIONS.length - (econStatus?.missionsLeft ?? 0)}/${MISSIONS.length}` : 'Daftar → dapat 190+ RpK'}
+                    {me ? `Misi Warga Baru ${MISSIONS.length - (econStatus?.missionsLeft ?? 0)}/${MISSIONS.length}` : `Daftar → dapat 190+ ${WORLD.currency.code}`}
                   </span>
                   {econStatus && econStatus.missionsReady > 0 && <span className="h-2 w-2 animate-ping rounded-full bg-red-500" />}
                 </button>

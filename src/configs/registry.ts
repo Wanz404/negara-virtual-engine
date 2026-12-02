@@ -24,6 +24,6 @@ export const WORLDS: Record<WorldId, WorldConfig> = {
   'kerajaan-kucing': kerajaanKucing,
 };
 
-export function isWorldId(value: string): value is WorldId {
+export function isWorldId(value: string): value is WorldId & keyof typeof WORLDS {
   return Object.prototype.hasOwnProperty.call(WORLDS, value);
 }

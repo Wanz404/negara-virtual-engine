@@ -3,6 +3,7 @@
  * nilai di sini hanya untuk tampilan, countdown & mode sandbox.
  */
 import type { MyCitizen } from '../services/types';
+import { WORLD } from '../configs';
 
 export const SALARY_BASE = 50;
 export const SALARY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -66,7 +67,7 @@ export const MISSIONS: MissionDef[] = [
   { key: 'first_salary', title: 'Klaim Gaji Harian pertamamu', reward: 30, cta: 'Ambil Gaji', emoji: '💰' },
   { key: 'first_chat', title: 'Sapa warga di Global Chat', reward: 30, cta: 'Buka Chat', emoji: '💬' },
   { key: 'first_emote', title: 'Pencet 1 Emote 3D di peta', reward: 20, cta: 'Pilih Emote', emoji: '😆' },
-  { key: 'first_donation', title: 'Patungan min. 10 RpK ke Proyek Stasiun', reward: 40, cta: 'Patungan', emoji: '🚇' },
+  { key: 'first_donation', title: `Patungan min. 10 ${WORLD.currency.code} ke Proyek Nasional`, reward: 40, cta: 'Patungan', emoji: '🚇' },
 ];
 
 export interface MissionProgress {

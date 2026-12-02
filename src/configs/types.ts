@@ -7,17 +7,8 @@
  * (kasta, jabatan, harga tanah, cooldown, dsb.). Sumber kebenaran tunggal: file TypeScript ini.
  */
 
-export type WorldId =
-  | 'republik-konoha'
-  | 'pt-virtual'
-  | 'kampus-virtual'
-  | 'kampung-mistis'
-  | 'kerajaan-nusantara'
-  | 'guild-petualang'
-  | 'kota-mafia'
-  | 'pulau-penjara'
-  | 'koloni-mars'
-  | 'kerajaan-kucing';
+/** = tenant_id (lihat src/config/tenants.ts). Dunia lama di src/configs/worlds/ tetap valid sebagai string. */
+export type WorldId = string;
 
 export type FollowStatus = 'pending' | 'verified' | 'not_following' | 'recheck_requested' | 'impeached';
 
@@ -271,6 +262,8 @@ export interface WorldConfig {
   registration: RegistrationConfig;
   verification: VerificationConfig;
   sandbox: SandboxOverrides;
+  /** Presiden & Wapres kosong sampai dilantik admin (Pemilu) — tidak otomatis kursi #0001/#0002. */
+  electedLeaders?: boolean;
 }
 
 // ---------------------------------------------------------------------------

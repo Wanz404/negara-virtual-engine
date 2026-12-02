@@ -20,7 +20,10 @@ export function resolveTier(config: WorldConfig, n: number): TierConfig {
   const tier = [...config.tiers]
     .sort((a, b) => b.min - a.min)
     .find((t) => t.min <= n && (t.max === null || n <= t.max));
-  return tier ?? config.tiers[config.tiers.length - 1];
+  const rakyat = config.tiers[config.tiers.length - 1];
+  // Dunia Pemilu: kursi #0001/#0002 = warga biasa; Presiden/Wapres diisi admin (sama dengan server/rpc.ts register).
+  if (config.electedLeaders && tier && (tier.id === 'head' || tier.id === 'deputy')) return rakyat;
+  return tier ?? rakyat;
 }
 
 /** nv_resolve_title */
@@ -162,7 +165,7 @@ export function propertyIncome(
 // Cooldown
 // ---------------------------------------------------------------------------
 
-export type EconomyMode = 'supabase' | 'sandbox';
+export type EconomyMode = 'd1' | 'sandbox';
 
 /** Ekonomi efektif: di sandbox cooldown dipersingkat agar mudah dites. */
 export function effectiveEconomy(config: WorldConfig, mode: EconomyMode): EconomyConfig {

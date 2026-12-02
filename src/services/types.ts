@@ -3,7 +3,7 @@ import type { MissionKey, PropertyType } from '../lib/economy';
 
 export type { MissionKey, PropertyType };
 
-export type ApiMode = 'supabase' | 'sandbox';
+export type ApiMode = 'd1' | 'sandbox';
 
 export interface AvatarStyle {
   accessory?: Accessory;
@@ -361,6 +361,8 @@ export interface NationApi {
   adminReportFollowChecks(secret: string, followers: string[], notFollowers: string[], totalFollowers: number | null): Promise<{ verified: number; notFollowing: number }>;
   adminImpeach(secret: string): Promise<ImpeachResult>;
   adminRestoreCitizen(secret: string, citizenId: string): Promise<void>;
+  /** Lantik Presiden ('head') / Wapres ('deputy') hasil Pemilu; citizenNumber 0 = kosongkan jabatan. */
+  adminSetLeader(secret: string, tierId: 'head' | 'deputy', citizenNumber: number): Promise<void>;
   adminCreatePoll(secret: string, question: string, options: string[], kind: 'policy' | 'project'): Promise<Poll>;
   adminListPendingPolls(secret: string): Promise<Poll[]>;
   adminModeratePoll(secret: string, pollId: string, action: 'approve' | 'reject' | 'close'): Promise<void>;

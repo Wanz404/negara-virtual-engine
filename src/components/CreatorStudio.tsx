@@ -59,10 +59,10 @@ export function CreatorStudio({
     if (!map) return [];
     const steps: Step[] = [];
     const head = WORLD.tiers[0];
-    const president = citizens.find((c) => c.citizenNumber === 1);
+    const president = citizens.find((c) => c.tierId === 'head') ?? (WORLD.electedLeaders ? undefined : citizens.find((c) => c.citizenNumber === 1));
     steps.push({
-      caption: president ? `🏛️ ${head.seatTitles[0] ?? head.name}` : '🏛️ Kursi #001 masih kosong!',
-      sub: president ? formatCitizenTag(president.username, 1) : 'Siapa cepat, dia jadi pemimpin negara',
+      caption: president ? `🏛️ ${head.seatTitles[0] ?? head.name}` : WORLD.electedLeaders ? '🏛️ Kursi Presiden KOSONG — tunggu Pemilu!' : '🏛️ Kursi #001 masih kosong!',
+      sub: president ? formatCitizenTag(president.username, president.citizenNumber) : WORLD.electedLeaders ? 'Siapa pemimpinnya? Ditentukan lewat Pemilu!' : 'Siapa cepat, dia jadi pemimpin negara',
       ms: 4200,
       run: () => {
         map.locateLandmark('palace', 1.7);

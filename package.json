@@ -11,12 +11,15 @@
     "db:seed": "tsx scripts/generate-seed.ts",
     "test:db": "tsx scripts/test-db.ts",
     "db:bundle": "npm run db:seed && node scripts/bundle-sql.mjs",
-    "deploy:pilot": "node scripts/deploy-world.mjs republik-konoha",
-    "deploy:world": "node scripts/deploy-world.mjs",
-    "deploy:all": "node scripts/deploy-world.mjs --all"
+    "deploy:all": "node scripts/deploy-tenant.mjs --all",
+    "dev:api": "npm run build && wrangler pages dev dist --d1 DB=71ad4b05-10ad-4d1e-ab2b-6314e6e74e95 --binding TENANT_ID=republikkonoha --port 8788",
+    "deploy:tenant": "node scripts/deploy-tenant.mjs",
+    "tenant:seed": "tsx scripts/seed-tenants.ts",
+    "tenant:secret": "tsx scripts/seed-tenants.ts --secret",
+    "db:migrate": "node scripts/migrate-supabase-to-d1.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.58.0",
+    "bcryptjs": "^3.0.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

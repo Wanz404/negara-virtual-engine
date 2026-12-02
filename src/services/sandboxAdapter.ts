@@ -1089,6 +1089,27 @@ export function createSandboxAdapter(config: WorldConfig): SandboxApi {
         news(db, c.id, 'system', `${tagOf(c)} dipulihkan sebagai ${c.roleTitle} (menunggu verifikasi follow ulang).`);
       }),
 
+    adminSetLeader: (secret, tierId, citizenNumber) =>
+      tx((db) => {
+        adminOk(secret);
+        const tier = config.tiers.find((t) => t.id === tierId);
+        const rakyat = config.tiers[config.tiers.length - 1];
+        if (!tier) fail('Jabatan tidak dikenal.');
+        const target = citizenNumber > 0 ? db.citizens.find((x) => x.citizenNumber === citizenNumber) : undefined;
+        if (citizenNumber > 0 && !target) fail('Warga tidak ditemukan.');
+        for (const c of db.citizens) {
+          if (c.tierId === tierId && c !== target) {
+            c.tierId = rakyat.id;
+            c.roleTitle = rakyat.titlePool[0] ?? rakyat.name;
+          }
+        }
+        if (target) {
+          target.tierId = tier.id;
+          target.roleTitle = tier.seatTitles[0] ?? tier.name;
+          news(db, target.id, 'system', `PELANTIKAN! ${tagOf(target)} resmi dilantik sebagai ${target.roleTitle}!`);
+        }
+      }),
+
     adminCreatePoll: (secret, question, options, kind) =>
       tx((db) => {
         adminOk(secret);

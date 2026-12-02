@@ -376,7 +376,7 @@ export class MapEngine {
     // --- Landmark Ring 0 ---
     const project = config.projects.find((p) => p.id === w?.activeProjectId);
     const progress = w && w.activeProjectGoal > 0 ? Math.min(1, w.activeProjectFunding / w.activeProjectGoal) : 0;
-    const president = this.data.citizens.find((c) => c.citizenNumber === 1);
+    const president = this.data.citizens.find((c) => c.tierId === 'head') ?? (config.electedLeaders ? undefined : this.data.citizens.find((c) => c.citizenNumber === 1));
     for (const lm of config.landmarks) {
       const r = geo.slotRect(LANDMARK_SLOTS[lm.kind]);
       if (!this.visible(v, r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h))) continue;
@@ -384,7 +384,7 @@ export class MapEngine {
         case 'palace':
           drawPalace(ctx, r, t, config.theme);
           if (z >= 0.5)
-            labels.push({ x: r.x + r.w / 2, y: r.y + r.h - 18, maxW: r.w, text: president ? `🏛️ ${config.tiers[0].shortName}: ${president.username} | 001` : '🏛️ Kursi #001 masih kosong!', bg: '#fef3c7', fg: '#78350f', bold: true });
+            labels.push({ x: r.x + r.w / 2, y: r.y + r.h - 18, maxW: r.w, text: president ? `🏛️ ${config.tiers[0].shortName}: ${president.username} | ${String(president.citizenNumber).padStart(3, '0')}` : config.electedLeaders ? '🏛️ Kursi Presiden KOSONG — tunggu Pemilu!' : '🏛️ Kursi #001 masih kosong!', bg: '#fef3c7', fg: '#78350f', bold: true });
           break;
         case 'parliament':
           drawParliament(ctx, r, t);

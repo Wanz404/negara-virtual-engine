@@ -1,11 +1,14 @@
-import activeWorld from 'virtual-active-world';
+import { DEFAULT_TENANT_ID, TENANTS } from '../config/tenants';
+import { tenantWorld } from './tenantWorld';
 import type { WorldConfig } from './types';
 
 /**
- * Config dunia aktif untuk build ini, dipilih oleh VITE_WORLD_ID.
- * vite.config.ts meng-alias 'virtual-active-world' ke src/configs/worlds/<VITE_WORLD_ID>.ts
- * sehingga 9 dunia lain tidak ikut di-bundle. (Daftar lengkap: ./registry.ts, dipakai skrip seed.)
+ * Tenant aktif build ini, dipilih oleh VITE_TENANT_ID saat `vite build` (lihat scripts/deploy-tenant.mjs).
+ * Semua teks nama tempat, TV, handle IG, KTP & tema dibaca dari sini — tidak ada branding yang di-hardcode.
  */
-export const WORLD: WorldConfig = activeWorld;
+export const TENANT_ID: string = String(import.meta.env.VITE_TENANT_ID || DEFAULT_TENANT_ID).trim();
+export const TENANT = TENANTS[TENANT_ID];
+export const WORLD: WorldConfig = tenantWorld(TENANT_ID);
+export const IS_KONOHA = TENANT_ID === 'republikkonoha';
 
 export * from './types';

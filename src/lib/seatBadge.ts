@@ -1,5 +1,5 @@
 /** Badge nomor kursi berwarna kasta (Global Chat, ticker). */
-import { WORLD } from '../configs';
+import { IS_KONOHA, WORLD } from '../configs';
 
 export interface SeatBadgeStyle {
   label: string;
@@ -16,7 +16,7 @@ export interface SeatBadgeStyle {
  * Wapres Konoha: #2552 (Adias) sejak serah terima 28-11-2026 — lihat migrasi 008.
  */
 export const HEAD_SEAT = 1;
-export const DEPUTY_SEAT = WORLD.worldId === 'republik-konoha' ? 2552 : 2;
+export const DEPUTY_SEAT = IS_KONOHA ? 2552 : 2;
 
 export function seatLabel(n: number): string {
   return `#${String(Math.max(0, n)).padStart(4, '0')}`;
@@ -44,8 +44,9 @@ export function seatBadge(n: number, tier?: string | null): SeatBadgeStyle {
     if (tier === 'council' || tier === 'elite') return { label, ...STYLE.elite };
     return base;
   }
-  if (n === HEAD_SEAT) return { label, ...STYLE.head };
-  if (n === DEPUTY_SEAT) return { label, ...STYLE.deputy };
+  // Dunia Pemilu: Presiden/Wapres tidak terikat nomor kursi → tanpa tier, jangan menebak.
+  if (!WORLD.electedLeaders && n === HEAD_SEAT) return { label, ...STYLE.head };
+  if (!WORLD.electedLeaders && n === DEPUTY_SEAT) return { label, ...STYLE.deputy };
   if (n >= 3 && n <= 30) return { label, ...STYLE.cabinet };
   if (n >= 3 && n <= 100) return { label, ...STYLE.elite };
   return base;
