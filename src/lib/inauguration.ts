@@ -87,9 +87,16 @@ const KONOHA_PINNED_NEWS = {
 };
 
 const seatList = `${seat(1)}–${seat(PIONEER_UPTO)}`;
+// Dunia Pemilu (electedLeaders): Presiden & Wapres KOSONG, dipilih lewat Pemilu — bukan kursi #0001/#0002.
+const LEADERS_TICKER = WORLD.electedLeaders
+  ? 'Kursi PRESIDEN & WAPRES masih KOSONG — siap diperebutkan lewat PEMILU! Menteri & 9 Naga juga menunggu pemiliknya.'
+  : 'Klaim kursimu sekarang — Presiden, Wapres, Menteri & 9 Naga masih menunggu pemiliknya.';
+const LEADERS_NEWS = WORLD.electedLeaders
+  ? 'Kursi Presiden & Wakil Presiden KOSONG dan akan diisi pemenang Pemilu; #0003–#0030 = Kabinet Menteri.'
+  : 'Kursi #0001 = Presiden, #0002 = Wakil Presiden, #0003–#0030 = Kabinet Menteri.';
 export const INAUGURATION_TICKER = IS_KONOHA
   ? KONOHA_TICKER
-  : `ANGKATAN PERINTIS ${seatList} LANGSUNG SAH DILANTIK! Klaim kursimu sekarang — Presiden, Wapres, Menteri & 9 Naga masih menunggu pemiliknya.     •     ` +
+  : `ANGKATAN PERINTIS ${seatList} LANGSUNG SAH DILANTIK! ${LEADERS_TICKER}     •     ` +
     `Perintis bebas Iuran Proyek & Beli Warung, Kavling RT & Item. Warga ${seat(PIONEER_UPTO + 1)} ke atas masuk antrean Gelombang 2.`;
 
 export const INAUGURATION_PINNED_NEWS = IS_KONOHA
@@ -99,7 +106,7 @@ export const INAUGURATION_PINNED_NEWS = IS_KONOHA
       body:
         `${WORLD.copy.nationName} resmi berdiri! 1.000 pendaftar pertama (${seatList}) tercatat sebagai Angkatan Perintis dan langsung SAH DILANTIK: ` +
         'berhak ikut Iuran/Patungan proyek nasional, beli warung, kavling RT & item, serta voting. ' +
-        `Kursi #0001 = Presiden, #0002 = Wakil Presiden, #0003–#0030 = Kabinet Menteri. Warga ${seat(PIONEER_UPTO + 1)} ke atas masuk antrean Gelombang 2.`,
+        `${LEADERS_NEWS} Warga ${seat(PIONEER_UPTO + 1)} ke atas masuk antrean Gelombang 2.`,
     };
 
 // Kunci lama Konoha dipertahankan agar confetti tidak tampil ulang untuk warga lama.
