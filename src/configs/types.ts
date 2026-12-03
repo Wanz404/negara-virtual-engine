@@ -264,6 +264,8 @@ export interface WorldConfig {
   sandbox: SandboxOverrides;
   /** Presiden & Wapres kosong sampai dilantik admin (Pemilu) — tidak otomatis kursi #0001/#0002. */
   electedLeaders?: boolean;
+  /** false = Mode Lite (src/config/tenants.ts): callout ekonomi di peta (Patungan / Beli Warung) disembunyikan. */
+  economyEnabled?: boolean;
 }
 
 // ---------------------------------------------------------------------------

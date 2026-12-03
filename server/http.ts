@@ -45,6 +45,7 @@ export async function edgeCached(
   name: string,
   ttlSec: number,
   build: (ctx: Ctx) => Promise<unknown>,
+  opts: { swrSec?: number } = {},
 ): Promise<Response> {
   let ctx: Ctx;
   try {
@@ -56,7 +57,7 @@ export async function edgeCached(
   const key = `${ctx.tenant}:${url.host}:${name}`;
   const headers = (state: string) => ({
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': `public, max-age=${Math.min(ttlSec, 10)}, s-maxage=${ttlSec}`,
+    'Cache-Control': `public, max-age=${Math.min(ttlSec, 10)}, s-maxage=${ttlSec}${opts.swrSec ? `, stale-while-revalidate=${opts.swrSec}` : ''}`,
     'X-NV-Cache': state,
     'X-NV-Tenant': ctx.tenant,
   });

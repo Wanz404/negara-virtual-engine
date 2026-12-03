@@ -529,6 +529,7 @@ export class MapEngine {
   // ---------------------------------------------------------------------------
   private drawCallouts(t: number): void {
     this.calloutHits = [];
+    if (this.config.economyEnabled === false) return; // Mode Lite
     const w = this.data.world;
     const items: Array<{ kind: LandmarkKind; text: string; bg: string; border: string; fg: string; phase: number }> = [];
     if (w && !w.activeProjectCompleted) {

@@ -24,6 +24,23 @@ export interface TenantTheme {
   road: string;
 }
 
+/**
+ * Saklar fitur per tenant (hemat kuota D1 gratis 100rb write/hari).
+ *   full = semua fitur (Global Chat, Emote/Bubble peta, Ekonomi: Kerja/Beli/Iuran/Quest).
+ *   lite = fitur inti saja (Daftar/Login, E-KTP & kursi, Peta publik, Papan Pejabat, TV ticker);
+ *          Global Chat diganti CTA ke komentar IG resmi. Fitur yang mati diblokir di UI DAN di /api/*.
+ * Menyalakan kembali cukup ganti `mode: 'lite'` → `'full'` lalu deploy ulang tenant tsb.
+ */
+export type TenantMode = 'full' | 'lite';
+
+export interface TenantFeatures {
+  globalChat: boolean;
+  /** Tombol emote & ubah teks bubble status di atas karakter peta. */
+  mapEmotes: boolean;
+  /** Kerja, Gaji, Beli Warung/Kavling/Item, Iuran/Patungan Proyek, Quest/Misi. */
+  economy: boolean;
+}
+
 export interface TenantConfig {
   /** = tenant_id di D1. Nama proyek Cloudflare Pages = subdomain dari `domain` (biasanya sama; lihat pagesProject). */
   id: string;
@@ -53,6 +70,8 @@ export interface TenantConfig {
    * Republik Konoha: false (jabatan existing dipertahankan).
    */
   electedLeaders?: boolean;
+  /** Lihat TenantMode. Republik Konoha = 'full'. */
+  mode: TenantMode;
 }
 
 const BASE_TAGLINE = '1 Follower = 1 Warga. Klaim KTP-mu sebelum kursi pejabat habis!';
@@ -80,6 +99,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     // Warna & branding existing dipertahankan 100%.
     theme: theme('#dc2626', '#facc15', '#fef7ec'),
     inauguratedUpto: 8684,
+    mode: 'full',
   },
   wakandacity: {
     id: 'wakandacity',
@@ -95,6 +115,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#7c3aed', '#eab308', '#f5f3ff', '#ddd6fe'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   kota62: {
     id: 'kota62',
@@ -110,6 +131,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#dc2626', '#fee2e2', '#ffffff', '#fecaca'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   negeriwano: {
     id: 'negeriwano',
@@ -125,6 +147,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#b91c1c', '#d4a017', '#fff7ed', '#fecaca'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   kotaparadis: {
     id: 'kotaparadis',
@@ -140,6 +163,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#047857', '#64748b', '#ecfdf5', '#a7f3d0'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   negeriastina: {
     id: 'negeriastina',
@@ -155,6 +179,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#b8860b', '#5c3317', '#fefce8', '#fde68a'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   negeriatlantis: {
     id: 'negeriatlantis',
@@ -170,6 +195,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#0c4a6e', '#14b8a6', '#f0fdfa', '#99f6e4'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   kotasultan: {
     id: 'kotasultan',
@@ -185,6 +211,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#171717', '#d4af37', '#fefce8', '#fde68a'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   neocity: {
     id: 'neocity',
@@ -200,6 +227,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#1d4ed8', '#06b6d4', '#ecfeff', '#a5f3fc'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   sigmacity: {
     id: 'sigmacity',
@@ -215,6 +243,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#4338ca', '#a855f7', '#eef2ff', '#c7d2fe'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
   negerielit: {
     id: 'negerielit',
@@ -230,6 +259,7 @@ export const TENANTS: Record<string, TenantConfig> = {
     theme: theme('#7f1d1d', '#d4a017', '#fef2f2', '#fecaca'),
     inauguratedUpto: 1000,
     electedLeaders: true,
+    mode: 'lite',
   },
 };
 
@@ -258,4 +288,16 @@ export function tenantFromHostname(hostname: string): string | null {
   if (m) for (const t of Object.values(TENANTS)) if (pagesProject(t) === m[1]) return t.id;
   for (const t of Object.values(TENANTS)) if (t.domain === host) return t.id;
   return null;
+}
+
+/** Fitur aktif diturunkan dari mode (satu-satunya sumber kebenaran, dipakai frontend & Pages Functions). */
+export function tenantFeatures(t: TenantConfig | string | null | undefined): TenantFeatures {
+  const cfg = typeof t === 'string' ? TENANTS[t] : t;
+  const full = (cfg?.mode ?? 'full') === 'full';
+  return { globalChat: full, mapEmotes: full, economy: full };
+}
+
+/** URL profil Instagram resmi tenant (dari igHandle, tanpa "@"). */
+export function tenantIgUrl(t: TenantConfig): string {
+  return `https://instagram.com/${t.igHandle.replace(/^@/, '')}`;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { WORLD } from '../configs';
+import { FEATURES, WORLD } from '../configs';
 import { findTier } from '../lib/game';
 import { formatCitizenNumber, formatCoins, formatRelative } from '../lib/format';
 import { playCoin } from '../lib/fx';
@@ -109,7 +109,7 @@ export function LandmarkSheet({
   }, [lm?.kind, eliteTier]);
 
   useEffect(() => {
-    if (lm?.kind !== 'project_site' || !project) return;
+    if (lm?.kind !== 'project_site' || !project || !FEATURES.economy) return;
     api.getProjectTopDonors(project.id, 5).then(setDonors).catch(() => setDonors([]));
   }, [lm?.kind, project]);
 
@@ -169,7 +169,10 @@ export function LandmarkSheet({
       {lm.kind === 'shop' && <p className="text-sm text-muted">Buka 24 jam, 7 hari seminggu, termasuk saat kiamat.</p>}
       {lm.kind === 'gate' && <p className="text-sm text-muted">Pintu masuk {WORLD.copy.nationName}. Tamu yang baru datang nongkrong di sini dulu.</p>}
       {lm.kind === 'plaza' && <p className="text-sm text-muted">Pusat kota. Tempat warga & tamu online jalan-jalan.</p>}
-      {lm.kind === 'project_site' && project && (
+      {lm.kind === 'project_site' && project && !FEATURES.economy && (
+        <p className="text-sm text-muted">🚧 {project.emoji} {project.name} — proyek nasional menunggu pemerintahan hasil Pemilu terbentuk.</p>
+      )}
+      {lm.kind === 'project_site' && project && FEATURES.economy && (
         <div className="space-y-3">
           <div className="rounded-2xl bg-black/5 p-3">
             <div className="font-black">

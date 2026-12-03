@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { WORLD } from '../configs';
+import { FEATURES, WORLD } from '../configs';
 import type { TierConfig } from '../configs/types';
 import { findTier, resolveTier, resolveTitle } from '../lib/game';
 import { formatCitizenTag, formatCoins, formatNumber } from '../lib/format';
@@ -18,7 +18,7 @@ const VIEWS: Array<{ id: View; label: string }> = [
   { id: 'seats', label: '🪑 Kursi Warga' },
   { id: 'richest', label: '💰 Terkaya' },
   { id: 'landlords', label: '🏘️ Tuan Tanah' },
-];
+].filter((v) => FEATURES.economy || v.id === 'seats') as Array<{ id: View; label: string }>;
 
 interface Block {
   id: string;

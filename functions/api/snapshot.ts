@@ -8,9 +8,12 @@ import { getWorld } from '../../server/game';
 import { edgeCached } from '../../server/http';
 import { mapCitizens, ownedPlots } from '../../server/rpc';
 import { worldJson } from '../../server/serialize';
+import { isLiteTenant } from '../../server/features';
 
 export function onRequestGet(c: PagesContext): Promise<Response> {
-  return edgeCached(c, 'snapshot', 60, async (ctx) => {
+  // Mode Lite: cache edge 90 dtk + SWR 180 dtk, dan kavling (ekonomi, tidak dirender) tidak di-query.
+  const lite = isLiteTenant(c.request, c.env);
+  return edgeCached(c, 'snapshot', lite ? 90 : 60, async (ctx) => {
     const { world } = await getWorld(ctx);
     const plotRings = Array.from({ length: Math.max(1, Number(world.current_ring_unlocked) || 1) }, (_, i) => i + 1);
     const [citizens, news, plots] = await Promise.all([
@@ -20,8 +23,8 @@ export function onRequestGet(c: PagesContext): Promise<Response> {
         .bind(ctx.tenant)
         .all()
         .then((r) => r.results),
-      ownedPlots(ctx, plotRings),
+      lite ? Promise.resolve([]) : ownedPlots(ctx, plotRings),
     ]);
-    return { v: 1, generatedAt: ctx.nowIso, world: worldJson(world), citizens, news, plots, plotRings };
-  });
+    return { v: 1, generatedAt: ctx.nowIso, world: worldJson(world), citizens, news, plots, plotRings, lite };
+  }, lite ? { swrSec: 180 } : {});
 }

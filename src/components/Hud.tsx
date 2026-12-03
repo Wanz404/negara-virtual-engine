@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { WORLD } from '../configs';
+import { FEATURES, WORLD } from '../configs';
 import { formatCoins, formatNumber } from '../lib/format';
 import type { WorldState } from '../services';
 
@@ -40,7 +40,7 @@ export function Hud({ world, online, presenceEnabled, syncedAt, onProject, child
         </div>
       </div>
 
-      {project && world && (
+      {FEATURES.economy && project && world && (
         <button type="button" onClick={onProject} className="hud-panel tactile block w-full rounded-2xl px-3.5 py-2 text-left" aria-label="Buka patungan proyek">
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span className="truncate">

@@ -1,4 +1,4 @@
-import { TENANTS, type TenantConfig } from '../config/tenants';
+import { TENANTS, type TenantConfig, tenantFeatures } from '../config/tenants';
 import konohaBase from './worlds/republik-konoha';
 import type { WorldConfig } from './types';
 
@@ -33,6 +33,7 @@ export function buildTenantWorld(t: TenantConfig): WorldConfig {
     copy: { ...base.copy, nationName: t.name, nationShort: t.short, tvName: t.tvName, tagline: t.tagline },
     economy: { ...base.economy, inauguratedUpto: t.inauguratedUpto },
     electedLeaders: t.electedLeaders === true,
+    economyEnabled: tenantFeatures(t).economy,
   };
 }
 

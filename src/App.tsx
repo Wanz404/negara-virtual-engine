@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { WORLD } from './configs';
+import { FEATURES, TENANT, TENANT_IG_URL, WORLD } from './configs';
 import { effectiveEconomy, findTier, nextAvailableAt } from './lib/game';
 import { formatCitizenTag, formatCoins, formatDuration, formatNumber } from './lib/format';
 import { installAudioUnlock, playCoin, unlockAudio } from './lib/fx';
@@ -37,6 +37,7 @@ import { CitizenSheet, LandmarkSheet, NewsPanel } from './components/InfoSheets'
 import { KtpModal } from './components/KtpModal';
 import { MapView, type MapViewHandle } from './components/MapView';
 import { NewsTicker } from './components/NewsTicker';
+import { OfficialsBoard } from './components/OfficialsBoard';
 import { PlotSheet } from './components/PlotSheet';
 import { RecoverModal } from './components/RecoverModal';
 import { RegisterModal } from './components/RegisterModal';
@@ -61,7 +62,7 @@ const meRetryDelay = () => 15_000 + Math.random() * 10_000;
 const ME_MAX_AUTO_RETRIES = 2;
 const ME_MANUAL_COOLDOWN_MS = 5_000;
 
-type ModalName = 'register' | 'recover' | 'ktp' | 'status' | 'admin' | 'dev' | 'news' | 'leaderboard' | 'gov' | 'chat' | 'economy' | null;
+type ModalName = 'register' | 'recover' | 'ktp' | 'status' | 'admin' | 'dev' | 'news' | 'leaderboard' | 'gov' | 'chat' | 'economy' | 'officials' | null;
 type Sheet = { type: 'plot'; code: string } | { type: 'citizen'; id: string } | { type: 'landmark'; id: string } | null;
 
 function useNow(ms = 1000): number {
@@ -114,7 +115,8 @@ export default function App() {
   const now = useNow();
 
   // Upgrade v2: Global Chat realtime + Emote broadcast
-  const chat = useGlobalChat(modal === 'chat');
+  // Mode Lite: Global Chat mati total → hook tidak pernah polling /api/chat (0 request).
+  const chat = useGlobalChat(FEATURES.globalChat && modal === 'chat');
   const emotes = useEmotes(me, mapRef);
   const [chatSeenId, setChatSeenId] = useState(0);
   const chatPrimed = useRef(false);
@@ -204,6 +206,7 @@ export default function App() {
   /** Ambil kavling ber-pemilik hanya untuk ring yang terlihat kamera (dan sudah basi). */
   const loadRings = useCallback(
     async (rings: number[], force = false) => {
+      if (!FEATURES.economy) return; // Mode Lite: kavling (ekonomi) tidak dimuat
       const stale = rings.filter((r) => !ringLoads.current.has(r) && (force || !ringCache.current.has(r) || Date.now() - ringCache.current.get(r)!.at > RING_STALE_MS));
       if (stale.length === 0) return;
       stale.forEach((r) => ringLoads.current.add(r));
@@ -470,7 +473,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (modal !== 'ktp' || !session) return;
+    if (modal !== 'ktp' || !session || !FEATURES.economy) return;
     let cancelled = false;
     const rings = Array.from({ length: Math.max(1, world?.currentRingUnlocked ?? 1) }, (_, i) => i + 1);
     void api.getOwnedPlots(rings).then((plots) => {
@@ -481,6 +484,7 @@ export default function App() {
 
   const onTap = useCallback(
     async (t: TapTarget) => {
+      if ((t.type === 'plot' || t.type === 'coin') && !FEATURES.economy) return; // Mode Lite: tanpa jual-beli kavling
       if (t.type === 'plot') {
         setSheet({ type: 'plot', code: t.plot.plotCode });
         mapRef.current?.setHighlight(t.plot.plotCode);
@@ -488,8 +492,8 @@ export default function App() {
       else if (t.type === 'landmark') {
         // v3: Zona Proyek → Patungan Stasiun, Warung → Properti RT; landmark lain tetap sheet info.
         const kind = WORLD.landmarks.find((l) => l.id === t.landmarkId)?.kind;
-        if (kind === 'project_site') openEconomy('stasiun');
-        else if (kind === 'shop') openEconomy('properti');
+        if (kind === 'project_site' && FEATURES.economy) openEconomy('stasiun');
+        else if (kind === 'shop' && FEATURES.economy) openEconomy('properti');
         else setSheet({ type: 'landmark', id: t.landmarkId });
       }
       else if (t.type === 'guest') toast(`👋 ${t.label} sedang jalan-jalan. Ajak daftar jadi warga!`);
@@ -621,8 +625,9 @@ export default function App() {
         {/* HUD atas: statistik negara (kiri) + kolom tombol taktil (kanan). Tengah peta tetap lega. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <div className="pointer-events-auto max-w-[62%]">
-            <Hud world={world} online={members.length} presenceEnabled={false} syncedAt={lastDataSyncAt} onProject={() => openEconomy('stasiun')}>
-              {/* Dompet RpK: selalu terlihat di detik pertama */}
+            <Hud world={world} online={members.length} presenceEnabled={false} syncedAt={lastDataSyncAt} onProject={FEATURES.economy ? () => openEconomy('stasiun') : undefined}>
+              {/* Dompet RpK: selalu terlihat di detik pertama (Mode Full saja) */}
+              {FEATURES.economy && (
               <div className="relative">
                 <button
                   type="button"
@@ -641,7 +646,8 @@ export default function App() {
                   </span>
                 )}
               </div>
-              {(!me || (econStatus && econStatus.missionsLeft > 0)) && (
+              )}
+              {FEATURES.economy && (!me || (econStatus && econStatus.missionsLeft > 0)) && (
                 <button
                   type="button"
                   onClick={() => (me ? openEconomy('misi') : (unlockAudio(), setModal('register')))}
@@ -667,6 +673,7 @@ export default function App() {
               </button>
             )}
             <MuteToggle />
+            {FEATURES.economy && (
             <HudButton variant="gold" icon="💼" label="Kerja" onClick={() => openEconomy(econStatus?.missionsReady ? 'misi' : 'kerja')}>
               {econAlert && (
                 <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4">
@@ -675,7 +682,9 @@ export default function App() {
                 </span>
               )}
             </HudButton>
+            )}
             <HudButton icon="🏆" label="10K" onClick={() => setModal('leaderboard')} />
+            {!FEATURES.economy && <HudButton icon="🏛️" label="Pejabat" onClick={() => setModal('officials')} />}
             <HudButton icon="🪪" label={me ? 'e-KTP' : 'Daftar'} onClick={() => (me ? setModal('ktp') : (unlockAudio(), setModal('register')))} />
             <HudButton icon="📢" label="Berita" onClick={() => setModal('news')} badge={!!world?.presidentAnnouncement} badgeTone="red" />
             <HudButton icon="🗳️" label="Sidang" onClick={() => setModal('gov')} />
@@ -683,8 +692,24 @@ export default function App() {
         </div>
 
         {/* Pojok kiri bawah: mini chat ticker (hanya kotaknya yang bisa diklik) */}
-        <div className="pointer-events-none absolute bottom-3 left-3 right-[150px]">
-          <ChatTicker messages={chat.messages} me={me} onOpen={() => setModal('chat')} />
+        <div className={`pointer-events-none absolute bottom-3 left-3 ${FEATURES.globalChat ? 'right-[150px]' : 'right-[76px]'}`}>
+          {FEATURES.globalChat ? (
+            <ChatTicker messages={chat.messages} me={me} onOpen={() => setModal('chat')} />
+          ) : (
+            // Mode Lite: pengganti Global Chat → keramaian dialihkan ke komentar IG resmi tenant.
+            <a
+              href={TENANT_IG_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hud-panel tactile pointer-events-auto flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left shadow-lg"
+            >
+              <span className="text-xl">💬</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-black text-amber-300">Debat & Kampanye di Komentar @{TENANT.igHandle}</span>
+                <span className="block truncate text-[10px] text-white/70">Ketuk untuk buka Instagram resmi {WORLD.copy.nationName} ↗</span>
+              </span>
+            </a>
+          )}
         </div>
 
         {/* Pojok kanan bawah: navigasi kecil + Chat & Emote */}
@@ -693,8 +718,10 @@ export default function App() {
             <HudButton size="sm" icon="📍" label="Dekat" onClick={() => mapRef.current?.flyNear(me?.id ?? null)} />
             <HudButton size="sm" icon="🗺️" label="Kota" onClick={() => mapRef.current?.frameAll()} />
           </div>
+          {(FEATURES.globalChat || FEATURES.mapEmotes) && (
           <div className="pointer-events-auto flex items-end gap-2">
-            <HudButton size="lg" icon="💬" label="Chat" onClick={() => setModal('chat')} badge={chatUnread} badgeTone="red" />
+            {FEATURES.globalChat && <HudButton size="lg" icon="💬" label="Chat" onClick={() => setModal('chat')} badge={chatUnread} badgeTone="red" />}
+            {FEATURES.mapEmotes && (
             <EmotePicker
               enabled={!!me}
               lastSentAt={emotes.lastSentAt}
@@ -704,7 +731,9 @@ export default function App() {
               onLocked={() => toast('😆 Daftar jadi warga dulu untuk kirim emote ke peta!')}
               openSignal={emoteSignal}
             />
+            )}
           </div>
+          )}
         </div>
 
         <FloatingEmotes items={emotes.floating} />
@@ -739,19 +768,34 @@ export default function App() {
               <span className="min-w-0 flex-1 truncate text-sm font-bold">
                 {formatCitizenTag(me.username, me.citizenNumber)} • {me.roleTitle}
               </span>
-              <span className="shrink-0 text-sm font-black">{formatCoins(me.coins, WORLD.currency.code)}</span>
+              {FEATURES.economy && <span className="shrink-0 text-sm font-black">{formatCoins(me.coins, WORLD.currency.code)}</span>}
             </button>
+            {FEATURES.economy || FEATURES.mapEmotes ? (
             <div className="grid grid-cols-3 gap-2">
+              {FEATURES.economy && (
               <Button onClick={() => void work()} disabled={!canWork} loading={working} className="px-2 text-xs">
                 {workAt > now ? `⏳ ${formatDuration(workAt - now)}` : `💼 ${tier.work.label}`}
               </Button>
+              )}
+              {FEATURES.mapEmotes && (
               <Button variant="secondary" className="px-2 text-xs" onClick={() => setModal('status')}>
                 💬 Status
               </Button>
+              )}
               <Button variant="secondary" className="px-2 text-xs" onClick={() => setModal('ktp')}>
                 🪪 KTP
               </Button>
             </div>
+            ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="px-2 text-xs" onClick={() => setModal('ktp')}>
+                🪪 Lihat & Share E-KTP
+              </Button>
+              <Button variant="secondary" className="px-2 text-xs" onClick={() => setModal('officials')}>
+                🏛️ Papan Pejabat
+              </Button>
+            </div>
+            )}
           </>
         ) : session ? (
           // Sesi tersimpan tapi data warga belum termuat (server lambat): JANGAN tampilkan tombol daftar,
@@ -792,6 +836,7 @@ export default function App() {
 
       <RegisterModal open={modal === 'register'} onClose={() => setModal(null)} onRegistered={onRegistered} onOpenRecover={() => setModal('recover')} />
       <RecoverModal open={modal === 'recover'} onClose={() => setModal(null)} onRecovered={onRecovered} />
+      {!FEATURES.economy && <OfficialsBoard open={modal === 'officials'} onClose={() => setModal(null)} citizens={mapCitizens} />}
       <NewsPanel open={modal === 'news'} onClose={() => setModal(null)} news={news} world={world} />
       <Leaderboard
         open={modal === 'leaderboard'}
@@ -805,6 +850,7 @@ export default function App() {
           setModal('register');
         }}
       />
+      {FEATURES.economy && (
       <EconomySheet
         open={modal === 'economy'}
         tab={econTab}
@@ -833,6 +879,8 @@ export default function App() {
         }}
         toast={toast}
       />
+      )}
+      {FEATURES.globalChat && (
       <ChatSheet
         open={modal === 'chat'}
         onClose={() => setModal(null)}
@@ -848,6 +896,7 @@ export default function App() {
         onTapCitizen={locateFromChat}
         toast={toast}
       />
+      )}
       <GovernancePanel
         open={modal === 'gov'}
         onClose={() => setModal(null)}
@@ -872,6 +921,7 @@ export default function App() {
             onLogout={logout}
             toast={toast}
           />
+          {FEATURES.mapEmotes && (
           <StatusModal
             open={modal === 'status'}
             onClose={() => setModal(null)}
@@ -883,6 +933,7 @@ export default function App() {
             }}
             toast={toast}
           />
+          )}
         </>
       )}
 
