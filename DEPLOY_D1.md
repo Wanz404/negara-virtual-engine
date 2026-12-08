@@ -1,6 +1,6 @@
 # Deploy Multi-Tenant (Cloudflare Pages + D1, Rp 0)
 
-1 codebase → 11+ situs `<tenant_id>.pages.dev`, 1 database D1 bersama `negara-virtual-d1`
+1 codebase → 16+ situs `<tenant_id>.pages.dev`, 1 database D1 bersama `negara-virtual-d1`
 (id `71ad4b05-10ad-4d1e-ab2b-6314e6e74e95`). Setiap query memfilter `tenant_id`.
 Supabase lama **tidak dihapus** — utuh sebagai backup.
 
@@ -9,7 +9,7 @@ Supabase lama **tidak dihapus** — utuh sebagai backup.
 | Perintah | Fungsi |
 |---|---|
 | `npm run deploy:tenant <id>` | Build + deploy 1 tenant (bisa beberapa id sekaligus) |
-| `npm run deploy:all` | Deploy ulang ke-11 tenant (update fitur global) |
+| `npm run deploy:all` | Deploy ulang semua tenant (16) (update fitur global) |
 | `npm run deploy:tenant <id> -- --branch=uji` | Deploy preview `uji.<id>.pages.dev`, production tidak tersentuh |
 | `npm run tenant:seed <id>` / `-- --all` | Isi world_states, katalog properti & kavling Ring 1 (0 warga). Republik Konoha dilindungi |
 | `npm run tenant:secret <id> <PIN>` | Set PIN admin (`/#admin`) tenant, min. 8 karakter |
@@ -34,7 +34,7 @@ database_id = "71ad4b05-10ad-4d1e-ab2b-6314e6e74e95"
 Konfigurasi ini ikut setiap deployment, jadi **tidak perlu klik Dashboard**. Proyek Pages dibuat otomatis
 bila belum ada. Bila `TENANT_ID` hilang, server menebak tenant dari hostname (`<id>.pages.dev`).
 
-## Menambah tenant #12 (satu baris setelah mengisi `src/config/tenants.ts`)
+## Menambah tenant baru (satu baris setelah mengisi `src/config/tenants.ts`)
 
 1. Tambahkan entri baru di `TENANTS` (`src/config/tenants.ts`): id, nama, TV, IG, prefix KTP, mata uang, warna.
 2. Jalankan:
@@ -49,7 +49,7 @@ Opsional: `npm run tenant:secret <id> <PIN-admin>`.
 
 Bila `<id>.pages.dev` sudah dipakai orang lain secara global, Cloudflare memberi suffix acak. Pakai suffix
 `-ofc` lewat field `domain` di `src/config/tenants.ts` (cth. `neocity` → `neocity-ofc.pages.dev`,
-`sigmacity` → `sigmacity-ofc.pages.dev`). `tenant_id` di D1 tetap `neocity`; `deploy-tenant.mjs` memakai
+`sigmacity` → `sigmacity-ofc.pages.dev`, `cybercity` → `cybercity-ofc.pages.dev`). `tenant_id` di D1 tetap `neocity`; `deploy-tenant.mjs` memakai
 subdomain dari `domain` sebagai nama proyek.
 
 ## Presiden & Wapres dipilih lewat Pemilu (kloningan)

@@ -1,7 +1,7 @@
 /**
  * DAFTAR TENANT — satu-satunya tempat identitas/branding tiap akun.
  *
- * 1 codebase → 11 domain `<id>.pages.dev`, 1 database Cloudflare D1 (`negara-virtual-d1`), data dipisah
+ * 1 codebase → 16 domain `<id>.pages.dev`, 1 database Cloudflare D1 (`negara-virtual-d1`), data dipisah
  * per kolom `tenant_id`. Sistem permainan (kasta, kursi, jabatan, ekonomi, proyek, peta, pelantikan)
  * 100% SAMA dengan Republik Konoha; yang berbeda di sini HANYA branding.
  *
@@ -10,7 +10,7 @@
  *   - Pages Functions (server/) → deteksi tenant dari hostname / env TENANT_ID
  *   - skrip (scripts/deploy-tenant.mjs, scripts/seed-tenants) → validasi id & seed D1
  *
- * Menambah akun ke-12: tambahkan 1 entri di TENANTS lalu `npm run tenant:new <id>` (lihat DEPLOY_D1.md).
+ * Menambah akun baru: tambahkan 1 entri di TENANTS lalu `npm run tenant:new <id>` (lihat DEPLOY_D1.md).
  */
 
 export interface TenantTheme {
@@ -257,6 +257,91 @@ export const TENANTS: Record<string, TenantConfig> = {
     tagline: BASE_TAGLINE,
     description: desc('Negeri Elit'),
     theme: theme('#7f1d1d', '#d4a017', '#fef2f2', '#fecaca'),
+    inauguratedUpto: 1000,
+    electedLeaders: true,
+    mode: 'lite',
+  },
+  kotagotham: {
+    id: 'kotagotham',
+    name: 'Kota Gotham',
+    short: 'Gotham',
+    domain: 'kotagotham.pages.dev',
+    tvName: 'GOTHAM TV',
+    igHandle: 'kotagotham.ofc',
+    ktpPrefix: 'KG',
+    currency: { code: 'RpG', name: 'Rupiah Gotham' },
+    tagline: BASE_TAGLINE,
+    description: desc('Kota Gotham'),
+    // Hitam kelam – kuning neon
+    theme: theme('#18181b', '#facc15', '#fefce8', '#d9f99d'),
+    inauguratedUpto: 1000,
+    electedLeaders: true,
+    mode: 'lite',
+  },
+  negeriasgard: {
+    id: 'negeriasgard',
+    name: 'Negeri Asgard',
+    short: 'Asgard',
+    domain: 'negeriasgard.pages.dev',
+    tvName: 'ASGARD TV',
+    igHandle: 'negeriasgard.ofc',
+    ktpPrefix: 'AS',
+    currency: { code: 'RpAs', name: 'Rupiah Asgard' },
+    tagline: BASE_TAGLINE,
+    description: desc('Negeri Asgard'),
+    // Emas petir – biru langit
+    theme: theme('#ca8a04', '#0ea5e9', '#f0f9ff', '#bae6fd'),
+    inauguratedUpto: 1000,
+    electedLeaders: true,
+    mode: 'lite',
+  },
+  negerialengka: {
+    id: 'negerialengka',
+    name: 'Negeri Alengka',
+    short: 'Alengka',
+    domain: 'negerialengka.pages.dev',
+    tvName: 'ALENGKA TV',
+    igHandle: 'negerialengka.ofc',
+    ktpPrefix: 'AL',
+    currency: { code: 'RpAl', name: 'Rupiah Alengka' },
+    tagline: BASE_TAGLINE,
+    description: desc('Negeri Alengka'),
+    // Merah bara – emas gelap
+    theme: theme('#c2410c', '#a16207', '#fff7ed', '#fed7aa'),
+    inauguratedUpto: 1000,
+    electedLeaders: true,
+    mode: 'lite',
+  },
+  cybercity: {
+    id: 'cybercity',
+    name: 'Cyber City',
+    short: 'Cyber',
+    domain: 'cybercity-ofc.pages.dev', // cybercity.pages.dev sudah dipakai orang lain di Cloudflare
+    tvName: 'CYBER TV',
+    igHandle: 'cybercity.ofc',
+    ktpPrefix: 'CC',
+    currency: { code: 'RpC', name: 'Rupiah Cyber' },
+    tagline: BASE_TAGLINE,
+    description: desc('Cyber City'),
+    // Magenta neon – ungu gelap
+    theme: theme('#d946ef', '#581c87', '#fdf4ff', '#f5d0fe'),
+    inauguratedUpto: 1000,
+    electedLeaders: true,
+    mode: 'lite',
+  },
+  kotamonopoli: {
+    id: 'kotamonopoli',
+    name: 'Kota Monopoli',
+    short: 'Monopoli',
+    domain: 'kotamonopoli.pages.dev',
+    tvName: 'MONOPOLI TV',
+    igHandle: 'kotamonopoli.ofc',
+    ktpPrefix: 'KM',
+    currency: { code: 'RpM', name: 'Rupiah Monopoli' },
+    tagline: BASE_TAGLINE,
+    description: desc('Kota Monopoli'),
+    // Hijau dolar – merah klasik
+    theme: theme('#15803d', '#dc2626', '#f0fdf4', '#bbf7d0'),
     inauguratedUpto: 1000,
     electedLeaders: true,
     mode: 'lite',

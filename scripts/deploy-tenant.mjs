@@ -4,7 +4,7 @@
  *
  *   npm run deploy:tenant wakandacity          → 1 tenant
  *   npm run deploy:tenant kota62 negeriwano      → beberapa tenant
- *   npm run deploy:all                         → 11 tenant berurutan (update fitur global)
+ *   npm run deploy:all                         → semua tenant berurutan (update fitur global)
  *   npm run deploy:tenant wakandacity -- --branch=uji → deploy preview (uji.<id>.pages.dev), production tak tersentuh
  *
  * Per tenant:
